@@ -16,10 +16,25 @@ class AppInfoConfig {
   /// Output path relative to the project root.
   final String outputPath;
 
+  /// Active build flavor (e.g. `prod`, `staging`, `itest`).
+  /// When set, flavor-specific `AndroidManifest.xml` and `productFlavors`
+  /// (`manifestPlaceholders`, `applicationIdSuffix`, `versionNameSuffix`) are
+  /// resolved automatically.
+  final String? flavor;
+
+  /// When set, overrides `appName` read from `AndroidManifest.xml`.
+  final String? appNameOverride;
+
   /// When set, overrides `packageName` read from `build.gradle.kts`
   /// (Android-only). Useful for non-Android host projects that want a
   /// stable, explicit package identifier.
   final String? packageNameOverride;
+
+  /// When set, overrides `version` read from `pubspec.yaml`.
+  final String? versionOverride;
+
+  /// When set, overrides `buildNumber` read from `pubspec.yaml`.
+  final String? buildNumberOverride;
 
   /// Include `gitHash` in the output.
   final bool includeGitHash;
@@ -34,7 +49,11 @@ class AppInfoConfig {
   const AppInfoConfig({
     this.className = 'AppInfo',
     this.outputPath = 'lib/generated/app_info.dart',
+    this.flavor,
+    this.appNameOverride,
     this.packageNameOverride,
+    this.versionOverride,
+    this.buildNumberOverride,
     this.includeGitHash = false,
     this.includeBuildTimestamp = false,
     this.extraFields = const {},
@@ -43,7 +62,11 @@ class AppInfoConfig {
   AppInfoConfig copyWith({
     String? className,
     String? outputPath,
+    String? flavor,
+    String? appNameOverride,
     String? packageNameOverride,
+    String? versionOverride,
+    String? buildNumberOverride,
     bool? includeGitHash,
     bool? includeBuildTimestamp,
     Map<String, String>? extraFields,
@@ -51,7 +74,11 @@ class AppInfoConfig {
     return AppInfoConfig(
       className: className ?? this.className,
       outputPath: outputPath ?? this.outputPath,
+      flavor: flavor ?? this.flavor,
+      appNameOverride: appNameOverride ?? this.appNameOverride,
       packageNameOverride: packageNameOverride ?? this.packageNameOverride,
+      versionOverride: versionOverride ?? this.versionOverride,
+      buildNumberOverride: buildNumberOverride ?? this.buildNumberOverride,
       includeGitHash: includeGitHash ?? this.includeGitHash,
       includeBuildTimestamp:
           includeBuildTimestamp ?? this.includeBuildTimestamp,
@@ -72,7 +99,11 @@ class AppInfoConfig {
     return AppInfoConfig(
       className: (map['class_name'] as String?) ?? 'AppInfo',
       outputPath: (map['output'] as String?) ?? 'lib/generated/app_info.dart',
+      flavor: map['flavor'] as String?,
+      appNameOverride: map['app_name_override'] as String?,
       packageNameOverride: map['package_name_override'] as String?,
+      versionOverride: map['version_override'] as String?,
+      buildNumberOverride: map['build_number_override']?.toString(),
       includeGitHash: (map['include_git_hash'] as bool?) ?? false,
       includeBuildTimestamp:
           (map['include_build_timestamp'] as bool?) ?? false,
@@ -88,7 +119,11 @@ class AppInfoConfig {
   @override
   String toString() =>
       'AppInfoConfig(className: $className, outputPath: $outputPath, '
+      'flavor: $flavor, '
+      'appNameOverride: $appNameOverride, '
       'packageNameOverride: $packageNameOverride, '
+      'versionOverride: $versionOverride, '
+      'buildNumberOverride: $buildNumberOverride, '
       'includeGitHash: $includeGitHash, '
       'includeBuildTimestamp: $includeBuildTimestamp, '
       'extraFields: $extraFields)';

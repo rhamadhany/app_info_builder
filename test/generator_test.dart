@@ -235,6 +235,157 @@ extra_fields:
       expect(cfg.extraFields['buildFlavor'], 'staging');
     });
   });
+
+  group('AppInfoGenerator — flavors & manifestPlaceholders', () {
+    test('resolves Kotlin DSL productFlavors manifestPlaceholders and suffixes', () {
+      final r = tempRoot.path;
+      _writeFile(
+        '$r/android/app/src/main/AndroidManifest.xml',
+        '<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n'
+            '    <application\n'
+            '        android:label="\${appName}"\n'
+            '        android:name=".MainActivity"/>\n'
+            '</manifest>\n',
+      );
+      _writeFile(
+        '$r/android/app/build.gradle.kts',
+        'android {\n'
+            '    namespace = "com.BNeoTech.demo"\n'
+            '    defaultConfig {\n'
+            '        applicationId = "com.BNeoTech.demo"\n'
+            '    }\n'
+            '    productFlavors {\n'
+            '        create("prod") {\n'
+            '            dimension = "env"\n'
+            '            manifestPlaceholders["appName"] = "Demo Prod"\n'
+            '        }\n'
+            '        create("itest") {\n'
+            '            dimension = "env"\n'
+            '            applicationIdSuffix = ".itest"\n'
+            '            versionNameSuffix = "-itest"\n'
+            '            manifestPlaceholders["appName"] = "Demo iTest"\n'
+            '        }\n'
+            '    }\n'
+            '}\n',
+      );
+
+      final prodResult = AppInfoGenerator.generate(
+        projectRoot: tempRoot,
+        config: const AppInfoConfig(flavor: 'prod'),
+      );
+      expect(prodResult.appName, 'Demo Prod');
+      expect(prodResult.packageName, 'com.BNeoTech.demo');
+      expect(prodResult.version, '2.3.4');
+      expect(prodResult.flavor, 'prod');
+
+      final itestResult = AppInfoGenerator.generate(
+        projectRoot: tempRoot,
+        config: const AppInfoConfig(flavor: 'itest'),
+      );
+      expect(itestResult.appName, 'Demo iTest');
+      expect(itestResult.packageName, 'com.BNeoTech.demo.itest');
+      expect(itestResult.version, '2.3.4-itest');
+      expect(itestResult.fullVersion, '2.3.4-itest+56');
+      expect(itestResult.flavor, 'itest');
+
+      final content = File(itestResult.outputPath).readAsStringSync();
+      expect(content, contains("static const String appName = 'Demo iTest';"));
+      expect(content, contains("static const String flavor = 'itest';"));
+    });
+
+    test('falls back to prod flavor placeholder when flavor is omitted', () {
+      final r = tempRoot.path;
+      _writeFile(
+        '$r/android/app/src/main/AndroidManifest.xml',
+        '<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n'
+            '    <application android:label="\${appName}"/>\n'
+            '</manifest>\n',
+      );
+      _writeFile(
+        '$r/android/app/build.gradle.kts',
+        'android {\n'
+            '    defaultConfig {\n'
+            '        applicationId = "com.BNeoTech.demo"\n'
+            '    }\n'
+            '    productFlavors {\n'
+            '        create("prod") {\n'
+            '            manifestPlaceholders["appName"] = "Demo Prod"\n'
+            '        }\n'
+            '    }\n'
+            '}\n',
+      );
+
+      final result = AppInfoGenerator.generate(projectRoot: tempRoot);
+      expect(result.appName, 'Demo Prod');
+      expect(result.packageName, 'com.BNeoTech.demo');
+    });
+
+    test('supports Groovy build.gradle and multi-dimension flavors', () {
+      final r = tempRoot.path;
+      File('$r/android/app/build.gradle.kts').deleteSync();
+      _writeFile(
+        '$r/android/app/src/main/AndroidManifest.xml',
+        '<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n'
+            '    <application android:label="\${appName}"/>\n'
+            '</manifest>\n',
+      );
+      _writeFile(
+        '$r/android/app/build.gradle',
+        'android {\n'
+            '    defaultConfig {\n'
+            '        applicationId "com.example.multi"\n'
+            '        manifestPlaceholders = [appName: "Default App"]\n'
+            '    }\n'
+            '    productFlavors {\n'
+            '        free {\n'
+            '            applicationIdSuffix ".free"\n'
+            '        }\n'
+            '        staging {\n'
+            '            versionNameSuffix "-stg"\n'
+            '            manifestPlaceholders = [appName: "Staging App"]\n'
+            '        }\n'
+            '    }\n'
+            '}\n',
+      );
+
+      final result = AppInfoGenerator.generate(
+        projectRoot: tempRoot,
+        config: const AppInfoConfig(flavor: 'freeStaging'),
+      );
+      expect(result.appName, 'Staging App');
+      expect(result.packageName, 'com.example.multi.free');
+      expect(result.version, '2.3.4-stg');
+    });
+
+    test('prefers flavor-specific AndroidManifest.xml and explicit overrides', () {
+      final r = tempRoot.path;
+      _writeFile(
+        '$r/android/app/src/staging/AndroidManifest.xml',
+        '<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n'
+            '    <application android:label="Staging Direct"/>\n'
+            '</manifest>\n',
+      );
+
+      final result = AppInfoGenerator.generate(
+        projectRoot: tempRoot,
+        config: const AppInfoConfig(flavor: 'staging'),
+      );
+      expect(result.appName, 'Staging Direct');
+
+      final overrideResult = AppInfoGenerator.generate(
+        projectRoot: tempRoot,
+        config: const AppInfoConfig(
+          flavor: 'staging',
+          appNameOverride: 'Override Name',
+          versionOverride: '9.9.9',
+          buildNumberOverride: '999',
+        ),
+      );
+      expect(overrideResult.appName, 'Override Name');
+      expect(overrideResult.version, '9.9.9');
+      expect(overrideResult.buildNumber, '999');
+    });
+  });
 }
 
 void _writeFile(String path, String content) {

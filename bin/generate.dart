@@ -33,6 +33,11 @@ void main(List<String> args) {
   config = config.copyWith(
     className: cli.className,
     outputPath: cli.outputPath,
+    flavor: cli.flavor,
+    appNameOverride: cli.appName,
+    packageNameOverride: cli.packageName,
+    versionOverride: cli.version,
+    buildNumberOverride: cli.buildNumber,
     includeGitHash: cli.includeGitHash ? true : null,
     includeBuildTimestamp: cli.includeBuildTimestamp ? true : null,
   );
@@ -58,6 +63,11 @@ class _CliArgs {
   final String? configPath;
   final String? className;
   final String? outputPath;
+  final String? flavor;
+  final String? appName;
+  final String? packageName;
+  final String? version;
+  final String? buildNumber;
   final bool includeGitHash;
   final bool includeBuildTimestamp;
   final bool showHelp;
@@ -67,6 +77,11 @@ class _CliArgs {
     this.configPath,
     this.className,
     this.outputPath,
+    this.flavor,
+    this.appName,
+    this.packageName,
+    this.version,
+    this.buildNumber,
     this.includeGitHash = false,
     this.includeBuildTimestamp = false,
     this.showHelp = false,
@@ -78,6 +93,11 @@ _CliArgs _parseArgs(List<String> args) {
   String? configPath;
   String? className;
   String? outputPath;
+  String? flavor;
+  String? appName;
+  String? packageName;
+  String? version;
+  String? buildNumber;
   var gitHash = false;
   var timestamp = false;
   var help = false;
@@ -103,6 +123,21 @@ _CliArgs _parseArgs(List<String> args) {
       case '--output':
         outputPath = next();
         break;
+      case '--flavor':
+        flavor = next();
+        break;
+      case '--app-name':
+        appName = next();
+        break;
+      case '--package-name':
+        packageName = next();
+        break;
+      case '--version':
+        version = next();
+        break;
+      case '--build-number':
+        buildNumber = next();
+        break;
       case '--git-hash':
         gitHash = true;
         break;
@@ -120,6 +155,11 @@ _CliArgs _parseArgs(List<String> args) {
     configPath: configPath,
     className: className,
     outputPath: outputPath,
+    flavor: flavor,
+    appName: appName,
+    packageName: packageName,
+    version: version,
+    buildNumber: buildNumber,
     includeGitHash: gitHash,
     includeBuildTimestamp: timestamp,
     showHelp: help,
@@ -134,17 +174,24 @@ Usage:
   dart run app_info_builder:generate [options]
 
 Options:
-  --root <path>        Project root (default: cwd)
-  --config <path>      Config file relative to root (default: app_info.yaml)
-  --class-name <name>  Dart class name (e.g. MyAppInfo)
-  --output <path>      Output path relative to root
-  --git-hash           Include git short hash in output
-  --timestamp          Include UTC build timestamp in output
-  -h, --help           Show this help
+  --root <path>          Project root (default: cwd)
+  --config <path>        Config file relative to root (default: app_info.yaml)
+  --class-name <name>    Dart class name (e.g. MyAppInfo)
+  --output <path>        Output path relative to root
+  --flavor <name>        Active build flavor (e.g. prod, staging, itest)
+  --app-name <name>      Override appName
+  --package-name <id>    Override packageName
+  --version <ver>        Override version
+  --build-number <num>   Override buildNumber
+  --git-hash             Include git short hash in output
+  --timestamp            Include UTC build timestamp in output
+  -h, --help             Show this help
 
 Config file (app_info.yaml at project root):
   class_name: MyAppInfo
   output: lib/generated/app_info.dart
+  flavor: null
+  app_name_override: null
   package_name_override: null
   include_git_hash: false
   include_build_timestamp: false
@@ -154,7 +201,7 @@ Config file (app_info.yaml at project root):
 Notes:
   Only pubspec.yaml is required. Android-specific fields (appName,
   packageName) are read from android/app/src/main/AndroidManifest.xml and
-  android/app/build.gradle.kts when those files exist; otherwise safe
+  android/app/build.gradle(.kts) when those files exist; otherwise safe
   defaults are used.
 ''');
 }

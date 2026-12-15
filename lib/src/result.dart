@@ -7,6 +7,7 @@ class AppInfoResult {
   final String version;
   final String buildNumber;
   final String fullVersion;
+  final String? flavor;
   final String? gitHash;
   final String? buildTimestamp;
 
@@ -18,6 +19,7 @@ class AppInfoResult {
     required this.version,
     required this.buildNumber,
     required this.fullVersion,
+    this.flavor,
     this.gitHash,
     this.buildTimestamp,
   });
@@ -31,6 +33,9 @@ class AppInfoResult {
       ..writeln('   packageName: $packageName')
       ..writeln('   version:     $version')
       ..writeln('   buildNumber: $buildNumber');
+    if (flavor != null && flavor!.isNotEmpty) {
+      buf.writeln('   flavor:      $flavor');
+    }
     if (gitHash != null) buf.writeln('   gitHash:     $gitHash');
     if (buildTimestamp != null) {
       buf.writeln('   timestamp:   $buildTimestamp');
