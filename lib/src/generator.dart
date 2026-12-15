@@ -15,7 +15,7 @@ import 'result.dart';
 /// defaults for the Android-specific ones.
 class AppInfoGenerator {
   static const String toolName = 'app_info_builder';
-  static const String toolVersion = '0.1.0';
+  static const String toolVersion = '0.1.1';
 
   /// Generate file app_info.dart from [projectRoot].
   ///
@@ -83,9 +83,16 @@ class AppInfoGenerator {
             .firstMatch(manifestContent);
         final rawLabel = labelMatch?.group(1);
         if (rawLabel != null) {
-          appName = _resolveManifestPlaceholders(
+          final placeholderResolved = _resolveManifestPlaceholders(
             rawLabel,
             gradleMeta?.manifestPlaceholders ?? const {},
+          );
+          appName = _resolveStringResource(
+            placeholderResolved,
+            root: root,
+            flavor: flavor,
+            stringResValues: gradleMeta?.stringResValues ?? const {},
+            sources: sources,
           );
         }
       }
@@ -188,6 +195,8 @@ class AppInfoGenerator {
     var versionSuffix = _extractStringProp(defaultBlock, 'versionNameSuffix');
     final placeholders = <String, String>{}
       ..addAll(_extractPlaceholders(defaultBlock));
+    final stringResValues = <String, String>{}
+      ..addAll(_extractStringResValues(defaultBlock));
 
     final productFlavorsBlock = _extractNamedBlock(content, 'productFlavors');
     if (productFlavorsBlock != null) {
@@ -214,6 +223,7 @@ class AppInfoGenerator {
           versionSuffix = '$versionSuffix$fVersionSuffix';
         }
         placeholders.addAll(_extractPlaceholders(fBlock));
+        stringResValues.addAll(_extractStringResValues(fBlock));
       }
     }
 
@@ -225,6 +235,7 @@ class AppInfoGenerator {
       packageName: packageName,
       versionNameSuffix: versionSuffix,
       manifestPlaceholders: placeholders,
+      stringResValues: stringResValues,
     );
   }
 
@@ -316,6 +327,58 @@ class AppInfoGenerator {
       }
     }
     return result;
+  }
+
+  static Map<String, String> _extractStringResValues(String block) {
+    final result = <String, String>{};
+    final pattern = RegExp(
+      r'''resValue\s*(?:\(\s*|\s+)["']string["']\s*,\s*["']([A-Za-z0-9_.-]+)["']\s*,\s*["']([^"']*)["']\s*\)?''',
+    );
+    for (final m in pattern.allMatches(block)) {
+      result[m.group(1)!] = m.group(2)!;
+    }
+    return result;
+  }
+
+  static String _resolveStringResource(
+    String value, {
+    required String root,
+    String? flavor,
+    required Map<String, String> stringResValues,
+    required List<String> sources,
+  }) {
+    if (!value.startsWith('@string/')) return value;
+    final key = value.substring('@string/'.length).trim();
+    if (key.isEmpty) return value;
+
+    final fromGradle = stringResValues[key];
+    if (fromGradle != null && fromGradle.isNotEmpty) {
+      return fromGradle;
+    }
+
+    final candidates = <File>[
+      if (flavor != null && flavor.isNotEmpty)
+        File('$root/android/app/src/$flavor/res/values/strings.xml'),
+      File('$root/android/app/src/main/res/values/strings.xml'),
+    ];
+    final xmlPattern = RegExp(
+      '<string\\s+[^>]*name\\s*=\\s*["\']${RegExp.escape(key)}["\'][^>]*>([^<]*)</string>',
+    );
+    for (final file in candidates) {
+      if (!file.existsSync()) continue;
+      final match = xmlPattern.firstMatch(file.readAsStringSync());
+      if (match != null) {
+        if (!sources.contains('strings.xml')) {
+          sources.add('strings.xml');
+        }
+        return match
+            .group(1)!
+            .trim()
+            .replaceAll(r"\'", "'")
+            .replaceAll('&amp;', '&');
+      }
+    }
+    return value;
   }
 
   static String? _extractNamedBlock(String content, String name) {
@@ -436,11 +499,13 @@ class _GradleMetadata {
   final String? packageName;
   final String versionNameSuffix;
   final Map<String, String> manifestPlaceholders;
+  final Map<String, String> stringResValues;
 
   const _GradleMetadata({
     this.packageName,
     this.versionNameSuffix = '',
     this.manifestPlaceholders = const {},
+    this.stringResValues = const {},
   });
 }
 

@@ -385,6 +385,92 @@ extra_fields:
       expect(overrideResult.version, '9.9.9');
       expect(overrideResult.buildNumber, '999');
     });
+
+    test('resolves @string/app_name from resValue per flavor in build.gradle.kts', () {
+      final r = tempRoot.path;
+      _writeFile(
+        '$r/android/app/src/main/AndroidManifest.xml',
+        '<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n'
+            '    <application android:label="@string/app_name"/>\n'
+            '</manifest>\n',
+      );
+      _writeFile(
+        '$r/android/app/build.gradle.kts',
+        'android {\n'
+            '    defaultConfig {\n'
+            '        applicationId = "com.BNeoTech.BNV2ray"\n'
+            '        resValue("string", "app_name", "Default Name")\n'
+            '    }\n'
+            '    productFlavors {\n'
+            '        create("prod") {\n'
+            '            resValue("string", "app_name", "BNV2ray")\n'
+            '        }\n'
+            '        create("it") {\n'
+            '            applicationIdSuffix = ".it"\n'
+            '            versionNameSuffix = "-it"\n'
+            '            resValue("string", "app_name", "BNV2ray IT")\n'
+            '        }\n'
+            '    }\n'
+            '}\n',
+      );
+
+      final prod = AppInfoGenerator.generate(
+        projectRoot: tempRoot,
+        config: const AppInfoConfig(flavor: 'prod'),
+      );
+      expect(prod.appName, 'BNV2ray');
+
+      final it = AppInfoGenerator.generate(
+        projectRoot: tempRoot,
+        config: const AppInfoConfig(flavor: 'it'),
+      );
+      expect(it.appName, 'BNV2ray IT');
+      expect(it.packageName, 'com.BNeoTech.BNV2ray.it');
+      expect(it.version, '2.3.4-it');
+    });
+
+    test('resolves @string/app_name from Groovy resValue and strings.xml fallback', () {
+      final r = tempRoot.path;
+      File('$r/android/app/build.gradle.kts').deleteSync();
+      _writeFile(
+        '$r/android/app/src/main/AndroidManifest.xml',
+        '<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n'
+            '    <application android:label="@string/app_name"/>\n'
+            '</manifest>\n',
+      );
+      _writeFile(
+        '$r/android/app/build.gradle',
+        'android {\n'
+            '    defaultConfig {\n'
+            '        applicationId "com.example.groovy"\n'
+            '    }\n'
+            '    productFlavors {\n'
+            '        free {\n'
+            "            resValue 'string', 'app_name', 'Groovy Free'\n"
+            '        }\n'
+            '        paid {}\n'
+            '    }\n'
+            '}\n',
+      );
+      _writeFile(
+        '$r/android/app/src/main/res/values/strings.xml',
+        '<resources>\n'
+            '    <string name="app_name">Main XML App</string>\n'
+            '</resources>\n',
+      );
+
+      final free = AppInfoGenerator.generate(
+        projectRoot: tempRoot,
+        config: const AppInfoConfig(flavor: 'free'),
+      );
+      expect(free.appName, 'Groovy Free');
+
+      final paid = AppInfoGenerator.generate(
+        projectRoot: tempRoot,
+        config: const AppInfoConfig(flavor: 'paid'),
+      );
+      expect(paid.appName, 'Main XML App');
+    });
   });
 }
 
