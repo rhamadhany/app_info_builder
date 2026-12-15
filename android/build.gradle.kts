@@ -199,29 +199,12 @@ class AppInfoGeneratorPlugin : Plugin<Project> {
             override fun execute(t: Task) {
                 if (t.name.startsWith("compileFlutterBuild")) {
                     val variantSuffix = t.name.removePrefix("compileFlutterBuild")
-                    val variantTaskName = "generateAppInfo$variantSuffix"
-                    val variantTask = flutterProject.tasks.findByName(variantTaskName)
-                        ?: flutterProject.tasks.register(
-                            variantTaskName,
-                            object : Action<Task> {
-                                override fun execute(vt: Task) {
-                                    vt.group = "flutter"
-                                    vt.description =
-                                        "Generate lib/generated/app_info.dart for $variantSuffix."
-                                    vt.outputs.upToDateWhen(object : Spec<Task> {
-                                        override fun isSatisfiedBy(element: Task): Boolean = false
-                                    })
-                                    vt.doLast(object : Action<Task> {
-                                        override fun execute(task: Task) {
-                                            val extraArgs = resolveVariantArgs(flutterProject, variantSuffix)
-                                            runDartGenerate(userProjectDir, extraArgs)
-                                        }
-                                    })
-                                }
-                            },
-                        ).get()
-
-                    t.dependsOn(variantTask)
+                    t.doFirst(object : Action<Task> {
+                        override fun execute(task: Task) {
+                            val extraArgs = resolveVariantArgs(flutterProject, variantSuffix)
+                            runDartGenerate(userProjectDir, extraArgs)
+                        }
+                    })
                 }
             }
         }
