@@ -15,7 +15,7 @@ import 'result.dart';
 /// defaults for the Android-specific ones.
 class AppInfoGenerator {
   static const String toolName = 'app_info_builder';
-  static const String toolVersion = '0.1.1';
+  static const String toolVersion = '0.1.2';
 
   /// Generate file app_info.dart from [projectRoot].
   ///

@@ -142,7 +142,7 @@ class AppInfoGeneratorPlugin : Plugin<Project> {
                     placeholders[m.groupValues[1]] ?: m.value
                 }
             }
-        }?.takeIf { it.isNotBlank() && !it.contains("\${") }
+        }?.takeIf { it.isNotBlank() && !it.contains("\${") && !it.startsWith("@string/") }
 
         if (flavorName != null) {
             args.addAll(listOf("--flavor", flavorName))

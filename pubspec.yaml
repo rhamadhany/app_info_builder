@@ -1,6 +1,6 @@
 name: app_info_builder
 description: "Build-time app info generator for Flutter (Android, iOS, macOS, Linux, Windows). Reads pubspec.yaml and — when present — the Android manifest / Gradle files, then writes a Dart file of compile-time constants."
-version: 0.1.1
+version: 0.1.2
 publish_to: none
 
 environment:
